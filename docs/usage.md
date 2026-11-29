@@ -180,6 +180,12 @@ license". `--micom_solver cplex` and `--micom_solver hybrid` (open source, much 
   A looser tolerance with more iterations, for example `--micom_bar_conv_tol 1e-8 --micom_bar_iter_limit 3500`, helps samples that
   stop short of convergence. They only apply to the Gurobi solver and are used on every attempt, including the retry.
 
+- `--micom_gurobi_method` is the list of Gurobi `Method`s to try, in order (1 dual simplex, 2 barrier, 3 concurrent, 4 deterministic concurrent). The default
+  `[2]` is MICOM's own barrier. Set it in the params file, e.g. `micom_gurobi_method: [2, 1]`: barrier first, and when a sample fails the job is retried
+  with the next Method (together with the higher NumericFocus above). Every Method after the first adds one retry. Barrier can stall with "numerical trouble"
+  on samples that the simplex-based methods solve to the same growth rates and fluxes in a similar time, and a failed barrier solve only costs seconds. `[1]` or
+  `[3]` use one Method throughout. The Method of the run is added to the build manifest as `gurobi_method`.
+
 To check what the solver really uses, look at `.command.out` of a `MICOM_GROW` task: it has `[micom_grow] Gurobi settings in effect`
 lines with the values read back from the Gurobi model (`BarConvTol`, `BarIterLimit`, `NumericFocus`, `Presolve`, ...), printed by
 every worker process whenever the solver is configured. `--micom_solver_log true` additionally switches on Gurobi's own log, which

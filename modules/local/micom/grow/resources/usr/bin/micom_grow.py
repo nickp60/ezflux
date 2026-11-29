@@ -53,6 +53,7 @@ def parse_args():
     p.add_argument("--no-coupling", action="store_true", help="switch off resource coupling constraints")
     p.add_argument("--presolve", choices=["true", "false", "auto"], help="override the solver presolve")
     p.add_argument("--numeric-focus", type=int, choices=[0, 1, 2, 3], help="Gurobi NumericFocus")
+    p.add_argument("--gurobi-method", type=int, choices=[-1, 0, 1, 2, 3, 4], help="Gurobi Method (micom sets 2, barrier)")
     p.add_argument("--bar-conv-tol", type=float, help="Gurobi BarConvTol (micom sets 1e-9)")
     p.add_argument("--bar-iter-limit", type=int, help="Gurobi BarIterLimit (micom sets 2000)")
     p.add_argument("--solver-log", action="store_true", help="let Gurobi write its own solver log (very verbose) to the task's stdout")
@@ -114,6 +115,8 @@ def _adjust(solver):
             solver.problem.Params.BarConvTol = ARGS.bar_conv_tol
         if ARGS.bar_iter_limit is not None:
             solver.problem.Params.BarIterLimit = ARGS.bar_iter_limit
+        if ARGS.gurobi_method is not None:
+            solver.problem.Params.Method = ARGS.gurobi_method
         if ARGS.solver_log:
             solver.problem.Params.LogToConsole = 1   # micom switches the console log off
         _log_settings(solver)
@@ -284,6 +287,10 @@ def run(config, taxonomy, model_db, metrics, collapsed):
         name=ARGS.out,
     )
     batch.build(ARGS.models_dir)
+    batch.build_manifest["gurobi_method"] = "" if ARGS.gurobi_method is None else ARGS.gurobi_method   # Method of this attempt
+    # testing hook: a regular expression for the Methods that fail on purpose (to test the order of --micom_gurobi_method)
+    if os.environ.get("MICOM_GROW_FAIL_METHODS") and re.fullmatch(os.environ["MICOM_GROW_FAIL_METHODS"], str(ARGS.gurobi_method)):
+        sys.exit(f"simulated failure of Gurobi Method {ARGS.gurobi_method} (MICOM_GROW_FAIL_METHODS)")
     if metrics is not None:   # same columns as the model database route, plus what was collapsed
         for key, value in metrics.items():
             batch.build_manifest[key] = value

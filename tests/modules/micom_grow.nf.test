@@ -81,6 +81,38 @@ nextflow_workflow {
         }
     }
 
+    test("the Gurobi Methods are tried in order, one per attempt of the job") {
+        when {
+            params {
+                micom_gurobi_method = [2, 1]
+                test_fail_methods   = '2'
+            }
+            workflow { inputs }
+        }
+        then {
+            def command = new File(workflow.out.models[0].toString()).parentFile.toPath().resolve('.command.sh').toFile().text
+            def manifest = new File(workflow.out.build_manifest[0].toString()).readLines()
+            assertAll(
+                { assert workflow.success },
+                { assert command.contains('--gurobi-method 1') },   // the second attempt
+                { assert manifest[1].split(',', -1)[manifest[0].split(',').toList().indexOf('gurobi_method')] == '1' }
+            )
+        }
+    }
+
+    test("the job fails when every Gurobi Method of the list has failed") {
+        when {
+            params {
+                micom_gurobi_method = [2, 1]
+                test_fail_methods   = '.*'
+            }
+            workflow { inputs }
+        }
+        then {
+            assert workflow.failed
+        }
+    }
+
     test("collapse_rare_bugs pools the taxa between micom_cutoff and rare_bugs_threshold into one 'rare' organism") {
         // relative abundances: strain_a 0.331, strain_c 0.305, strain_b 0.271, strain_d 0.093 -> b and d are collapsed
         when {

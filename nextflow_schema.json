@@ -382,6 +382,15 @@
                     "description": "Gurobi NumericFocus for retries after a failed attempt.",
                     "fa_icon": "fas fa-redo"
                 },
+                "micom_gurobi_method": {
+                    "type": "array",
+                    "default": [2],
+                    "minItems": 1,
+                    "items": { "type": "integer", "minimum": -1, "maximum": 4 },
+                    "description": "Gurobi Method(s), tried in order: the next one is used when a sample fails and the job is retried. 1 dual simplex, 2 barrier (micom's default), 3 concurrent, 4 deterministic concurrent.",
+                    "help_text": "Set it in the params file, e.g. `micom_gurobi_method: [2, 1]` (barrier first, dual simplex when it fails). Every Method after the first adds one retry of the job. On the benchmarked samples barrier failed with numerical trouble while 1, 3 and 4 solved all of them to the same growth rates and fluxes in about the same time; a failed barrier solve only costs seconds. Only applies to the Gurobi solver.",
+                    "fa_icon": "fas fa-cogs"
+                },
                 "micom_bar_conv_tol": {
                     "type": [
                         "number",
