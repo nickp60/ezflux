@@ -169,9 +169,9 @@ license". `--micom_solver cplex` and `--micom_solver hybrid` (open source, much 
 
 ### Retries and numerical trouble
 
-`MICOM_GROW` runs one sample on one diet. It fails if the sample cannot be solved, and Nextflow retries it once. The retry sets Gurobi's `NumericFocus` to
-`--micom_numeric_focus_retry` (default 3, slower but more robust); the first attempt uses MICOM's default (2). Set
-`--micom_numeric_focus` to use a different value from the start. Related options:
+`MICOM_GROW` runs one sample on one diet, on one CPU (MICOM solves it with a single-threaded Gurobi). It fails if the sample cannot be solved. It is retried once
+for every Method after the first in `--micom_gurobi_method` (see below), so with the default `[2]` it is not retried. `--micom_numeric_focus` sets Gurobi's `NumericFocus`
+on every attempt (MICOM's default is 2). Related options:
 
 - `--micom_coupling false` switches off MICOM's resource coupling constraints, which are the most common cause of numerical
   trouble in large communities and are much cheaper to solve without.
@@ -179,17 +179,18 @@ license". `--micom_solver cplex` and `--micom_solver hybrid` (open source, much 
 - `--micom_bar_conv_tol` and `--micom_bar_iter_limit` set Gurobi's `BarConvTol` (MICOM uses 1e-9) and `BarIterLimit` (MICOM uses 2000).
   A looser tolerance with more iterations, for example `--micom_bar_conv_tol 1e-8 --micom_bar_iter_limit 3500`, helps samples that
   stop short of convergence. They only apply to the Gurobi solver and are used on every attempt, including the retry.
-
-- `--micom_gurobi_method` is the list of Gurobi `Method`s to try, in order (1 dual simplex, 2 barrier, 3 concurrent, 4 deterministic concurrent). The default
+- `--micom_gurobi_method` is the list of Gurobi `Method`s to try, in order (-1 automatic, 0 primal simplex, 1 dual simplex, 2 barrier). The default
   `[2]` is MICOM's own barrier. Set it in the params file, e.g. `micom_gurobi_method: [2, 1]`: barrier first, and when a sample fails the job is retried
-  with the next Method (together with the higher NumericFocus above). Every Method after the first adds one retry. Barrier can stall with "numerical trouble"
-  on samples that the simplex-based methods solve to the same growth rates and fluxes in a similar time, and a failed barrier solve only costs seconds. `[1]` or
-  `[3]` use one Method throughout. The Method of the run is added to the build manifest as `gurobi_method`.
+  with the next Method. Every Method after the first adds one retry. Barrier can stall with "numerical trouble"
+  on samples that the simplex-based methods solve to the same growth rates and fluxes in a similar time, and a failed barrier solve only costs seconds. `[1]` uses
+  one Method throughout. Concurrent (3, 4) is not offered: the cooperative tradeoff step is a QP, for which Gurobi does not support it and uses dual simplex. The Method of the run is added to the build manifest as `gurobi_method`.
 
 To check what the solver really uses, look at `.command.out` of a `MICOM_GROW` task: it has `[micom_grow] Gurobi settings in effect`
 lines with the values read back from the Gurobi model (`BarConvTol`, `BarIterLimit`, `NumericFocus`, `Presolve`, ...), printed by
-every worker process whenever the solver is configured. `--micom_solver_log true` additionally switches on Gurobi's own log, which
-lists the parameters it changed from their defaults for each solve.
+every worker process whenever the solver is configured. `--micom_solver_log true` additionally writes Gurobi's own log to
+`<sample>__<medium>.gurobi.log` in the task's work directory (every worker process appends to it, also when the sample fails) and echoes it to `.command.out` at the end.
+Every solve in it starts with the parameters changed from their defaults, so the Method, tolerances and `NumericFocus` that were really used are visible, followed by the
+model size (rows and columns), the iterations and any "Numerical trouble" messages. The LP (max growth) and QP (cooperative tradeoff) solves are both in it.
 
 MICOM only sets these Gurobi options internally, so they are applied by overriding its solver setup inside the task.
 

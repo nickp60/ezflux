@@ -13,7 +13,6 @@ abundances of the collapsed taxa, their median, or the threshold itself (default
 """
 import argparse
 import os
-import re
 import sys
 import shutil
 from pathlib import Path
@@ -53,14 +52,14 @@ def parse_args():
     p.add_argument("--no-coupling", action="store_true", help="switch off resource coupling constraints")
     p.add_argument("--presolve", choices=["true", "false", "auto"], help="override the solver presolve")
     p.add_argument("--numeric-focus", type=int, choices=[0, 1, 2, 3], help="Gurobi NumericFocus")
-    p.add_argument("--gurobi-method", type=int, choices=[-1, 0, 1, 2, 3, 4], help="Gurobi Method (micom sets 2, barrier)")
+    p.add_argument("--gurobi-method", type=int, choices=[-1, 0, 1, 2], help="Gurobi Method (micom sets 2, barrier)")
     p.add_argument("--bar-conv-tol", type=float, help="Gurobi BarConvTol (micom sets 1e-9)")
     p.add_argument("--bar-iter-limit", type=int, help="Gurobi BarIterLimit (micom sets 2000)")
-    p.add_argument("--solver-log", action="store_true", help="let Gurobi write its own solver log (very verbose) to the task's stdout")
+    p.add_argument("--solver-log", action="store_true", help="write Gurobi's own solver log (very verbose) to <out>.gurobi.log and echo it to stdout at the end")
     p.add_argument("--collapse-rare-threshold", type=float, help="collapse the taxa with a relative abundance between --cutoff and this value into one meta-organism 'rare'; must be larger than --cutoff")
     p.add_argument("--collapse-rare-abundance", choices=["sum", "median", "threshold"], default="threshold",
                    help="abundance of the collapsed meta-organism: sum or median of the abundances of the collapsed taxa, or the --collapse-rare-threshold value itself")
-    p.add_argument("--flux_method", type=str, choices=['minimal imports', 'pFBA', 'none'] , help="MICOM flux method", default='pFBA')
+    p.add_argument("--flux-method", choices=["minimal imports", "pFBA", "none"], default="pFBA", help="MICOM flux method")
     return p.parse_args()
 
 
@@ -86,15 +85,8 @@ def load_medium(path):
 # override must be applied at import time, not inside main().
 ARGS = parse_args()
 PRESOLVE = {"true": True, "false": False, "auto": "auto", None: None}[ARGS.presolve]
+GUROBI_LOG = f"{ARGS.out}.gurobi.log"
 _micom_adjust = mu.adjust_solver_config
-
-# Gurobi has one Method parameter for LP and QP alike (the tradeoff step is a QP), but optlang only knows the names of the
-# Methods -1 to 2 as QP methods, so pickling a community with Method 3 or 4 fails with a KeyError in qp_method. Add the missing
-# two. The Batch workers re-import this file, so they get the same table.
-if ARGS.solver == "gurobi":
-    import optlang.gurobi_interface as _gurobi
-    _gurobi._QP_METHODS.update({"concurrent": 3, "deterministic_concurrent": 4})
-    _gurobi._REVERSE_QP_METHODS.update({3: "concurrent", 4: "deterministic_concurrent"})
 
 
 GUROBI_PARAMS = ["Method", "BarConvTol", "BarIterLimit", "NumericFocus", "Presolve", "ScaleFlag", "CrossoverBasis", "Threads"]
@@ -126,7 +118,11 @@ def _adjust(solver):
         if ARGS.gurobi_method is not None:
             solver.problem.Params.Method = ARGS.gurobi_method
         if ARGS.solver_log:
-            solver.problem.Params.LogToConsole = 1   # micom switches the console log off
+            # Gurobi's console log goes through C stdio, which the short-lived Batch worker processes never flush; a log file is
+            # written (and flushed) by Gurobi itself, by every worker, once OutputFlag is on. Each solve starts with its non-default
+            # parameters, i.e. the Method and other settings that were really used
+            solver.problem.Params.OutputFlag = 1   # optlang switches all Gurobi output off (verbosity 0); micom keeps the console off
+            solver.problem.Params.LogFile = GUROBI_LOG
         _log_settings(solver)
 
 
@@ -296,9 +292,6 @@ def run(config, taxonomy, model_db, metrics, collapsed):
     )
     batch.build(ARGS.models_dir)
     batch.build_manifest["gurobi_method"] = "" if ARGS.gurobi_method is None else ARGS.gurobi_method   # Method of this attempt
-    # testing hook: a regular expression for the Methods that fail on purpose (to test the order of --micom_gurobi_method)
-    if os.environ.get("MICOM_GROW_FAIL_METHODS") and re.fullmatch(os.environ["MICOM_GROW_FAIL_METHODS"], str(ARGS.gurobi_method)):
-        sys.exit(f"simulated failure of Gurobi Method {ARGS.gurobi_method} (MICOM_GROW_FAIL_METHODS)")
     if metrics is not None:   # same columns as the model database route, plus what was collapsed
         for key, value in metrics.items():
             batch.build_manifest[key] = value
@@ -307,7 +300,12 @@ def run(config, taxonomy, model_db, metrics, collapsed):
     batch.build_manifest.to_csv(f"{ARGS.out}.build_manifest.csv", index=False)
     print("Build manifest:")
     print(batch.build_manifest.to_string(index=False), flush=True)   # before the (long) growth simulation
-    results = batch.grow()   # raises if the sample cannot be solved
+    try:
+        results = batch.grow()   # raises if the sample cannot be solved
+    finally:
+        if ARGS.solver_log and Path(GUROBI_LOG).exists():
+            print(f"=== Gurobi solver log ({GUROBI_LOG}) ===")
+            print(Path(GUROBI_LOG).read_text(), flush=True)
 
     results.growth_rates["sample_id"] = ARGS.label
     results.exchanges["sample_id"] = ARGS.label

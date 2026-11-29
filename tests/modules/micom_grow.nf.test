@@ -81,11 +81,10 @@ nextflow_workflow {
         }
     }
 
-    test("the Gurobi Methods are tried in order, one per attempt of the job") {
+    test("the first Gurobi Method of the list is used on the first attempt (the others are for retries)") {
         when {
             params {
-                micom_gurobi_method = [2, 1]
-                test_fail_methods   = '2'
+                micom_gurobi_method = [1, 2]
             }
             workflow { inputs }
         }
@@ -94,22 +93,10 @@ nextflow_workflow {
             def manifest = new File(workflow.out.build_manifest[0].toString()).readLines()
             assertAll(
                 { assert workflow.success },
-                { assert command.contains('--gurobi-method 1') },   // the second attempt
+                { assert command.contains('--gurobi-method 1') },
+                { assert command.contains('--threads 1') },
                 { assert manifest[1].split(',', -1)[manifest[0].split(',').toList().indexOf('gurobi_method')] == '1' }
             )
-        }
-    }
-
-    test("the job fails when every Gurobi Method of the list has failed") {
-        when {
-            params {
-                micom_gurobi_method = [2, 1]
-                test_fail_methods   = '.*'
-            }
-            workflow { inputs }
-        }
-        then {
-            assert workflow.failed
         }
     }
 

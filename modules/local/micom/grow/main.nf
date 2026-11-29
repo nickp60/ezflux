@@ -26,6 +26,7 @@ process MICOM_GROW {
 
     script:
     // task.ext.args holds the micom_grow.py options (see conf/modules.config)
+    // --threads is the number of samples micom solves in parallel (not Gurobi's threads): one sample per task, so 1
     def args = task.ext.args ?: ''
     """
     micom_grow.py \\
@@ -35,7 +36,7 @@ process MICOM_GROW {
         --label ${id}__${medium} \\
         --out ${id}__${medium} \\
         --models-dir ${id}__${medium}.models \\
-        --threads ${task.cpus} \\
+        --threads 1 \\
         ${args}
     """
 
