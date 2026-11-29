@@ -88,6 +88,14 @@ ARGS = parse_args()
 PRESOLVE = {"true": True, "false": False, "auto": "auto", None: None}[ARGS.presolve]
 _micom_adjust = mu.adjust_solver_config
 
+# Gurobi has one Method parameter for LP and QP alike (the tradeoff step is a QP), but optlang only knows the names of the
+# Methods -1 to 2 as QP methods, so pickling a community with Method 3 or 4 fails with a KeyError in qp_method. Add the missing
+# two. The Batch workers re-import this file, so they get the same table.
+if ARGS.solver == "gurobi":
+    import optlang.gurobi_interface as _gurobi
+    _gurobi._QP_METHODS.update({"concurrent": 3, "deterministic_concurrent": 4})
+    _gurobi._REVERSE_QP_METHODS.update({3: "concurrent", 4: "deterministic_concurrent"})
+
 
 GUROBI_PARAMS = ["Method", "BarConvTol", "BarIterLimit", "NumericFocus", "Presolve", "ScaleFlag", "CrossoverBasis", "Threads"]
 _LOGGED = set()
