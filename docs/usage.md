@@ -176,6 +176,9 @@ on every attempt (MICOM's default is 2). Related options:
 - `--micom_coupling false` switches off MICOM's resource coupling constraints, which are the most common cause of numerical
   trouble in large communities and are much cheaper to solve without.
 - `--micom_presolve true|false|auto` overrides the solver presolve (MICOM's default is on).
+- `--micom_scale` sets MICOM's `Community.scale`, a multiplier of the LP and QP objectives (MICOM undoes it on the growth rates, so the optimum is the same in theory). MICOM
+  uses 1000 with CPLEX and 1 otherwise; with a growth rate of a few thousandths the Gurobi objective is close to its absolute tolerances, so `--micom_scale 1000`
+  can help. It works with any solver, and shows in the Gurobi log as the objective and quadratic objective ranges.
 - `--micom_bar_conv_tol` and `--micom_bar_iter_limit` set Gurobi's `BarConvTol` (MICOM uses 1e-9) and `BarIterLimit` (MICOM uses 2000).
   A looser tolerance with more iterations, for example `--micom_bar_conv_tol 1e-8 --micom_bar_iter_limit 3500`, helps samples that
   stop short of convergence. They only apply to the Gurobi solver and are used on every attempt, including the retry.

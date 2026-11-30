@@ -402,6 +402,16 @@
                     "description": "Gurobi BarIterLimit (maximum barrier iterations). Unset keeps micom's default (2000).",
                     "fa_icon": "fas fa-redo"
                 },
+                "micom_scale": {
+                    "type": [
+                        "number",
+                        "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "description": "Multiplier of micom's objectives (`Community.scale`), for any solver. Unset keeps micom's default: 1000 with CPLEX, 1 otherwise.",
+                    "help_text": "micom multiplies the community growth objective (LP) and the sum of squared taxon growth rates (QP) by this factor and divides the growth rate by it again, so the optimum is mathematically the same; it only changes how the objectives compare with the solver's absolute tolerances. Growth rates of a few thousandths otherwise sit close to Gurobi's `OptimalityTol`. Try 1000 (what micom uses with CPLEX) when Gurobi reports numerical trouble.",
+                    "fa_icon": "fas fa-expand-arrows-alt"
+                },
                 "micom_solver_log": {
                     "type": "boolean",
                     "default": false,

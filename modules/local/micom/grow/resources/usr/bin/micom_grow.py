@@ -12,6 +12,7 @@ at or above the threshold stay full organisms. --collapse-rare-abundance sets th
 abundances of the collapsed taxa, their median, or the threshold itself (default).
 """
 import argparse
+import functools
 import os
 import sys
 import shutil
@@ -55,6 +56,7 @@ def parse_args():
     p.add_argument("--gurobi-method", type=int, choices=[-1, 0, 1, 2], help="Gurobi Method (micom sets 2, barrier)")
     p.add_argument("--bar-conv-tol", type=float, help="Gurobi BarConvTol (micom sets 1e-9)")
     p.add_argument("--bar-iter-limit", type=int, help="Gurobi BarIterLimit (micom sets 2000)")
+    p.add_argument("--scale", type=float, help="objective scale of the community (micom's Community.scale: 1000 with CPLEX, else 1); any solver")
     p.add_argument("--solver-log", action="store_true", help="write Gurobi's own solver log (very verbose) to <out>.gurobi.log and echo it to stdout at the end")
     p.add_argument("--collapse-rare-threshold", type=float, help="collapse the taxa with a relative abundance between --cutoff and this value into one meta-organism 'rare'; must be larger than --cutoff")
     p.add_argument("--collapse-rare-abundance", choices=["sum", "median", "threshold"], default="threshold",
@@ -128,6 +130,21 @@ def _adjust(solver):
 
 mu.adjust_solver_config = _adjust
 mc.adjust_solver_config = _adjust
+
+
+def scale_override(getter):
+    """Decorate the `Community.scale` getter: --scale, when given, replaces the value micom picks for the solver."""
+    @functools.wraps(getter)
+    def wrapper(community):
+        return ARGS.scale if ARGS.scale is not None else getter(community)
+    return wrapper
+
+
+# micom multiplies the LP objective (community growth) and the QP objective (sum of squared taxon growth rates) by `scale`, and
+# divides the growth rate by it again, so the optimum is mathematically the same but the objective is better conditioned against the
+# solver's absolute tolerances (that is why micom uses 1000 with CPLEX); a solver may still stop at slightly different points.
+# `scale` is a read-only property, hence the class is patched.
+mc.Community.scale = property(scale_override(mc.Community.scale.fget), doc=mc.Community.scale.__doc__)
 
 
 def db_manifest(model_db, folder):
