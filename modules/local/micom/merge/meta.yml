@@ -21,8 +21,11 @@ input:
   - build_manifests:
       type: list of files
       description: the matching micom build manifests, staged into manifests*/ (optional, may be empty)
+  - mes_tables:
+      type: list of files
+      description: the Metabolic Exchange Score tables of micom_mes, staged into mes*/ (may be empty)
 output:
-  - record(growth, exchanges, growth_rates, production_rates, consumption_rates, found_fraction, import_niche, export_niche, growth_rates_html, plots):
+  - record(growth, exchanges, growth_rates, production_rates, consumption_rates, mes, found_fraction, import_niche, export_niche, growth_rates_html, plots):
       type: record
       description: merged results zip and CSV tables, interactive HTML plots, and static *_mqc.png plots for MultiQC
 topics:

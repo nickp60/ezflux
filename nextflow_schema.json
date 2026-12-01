@@ -424,7 +424,7 @@
             "title": "Merge options",
             "type": "object",
             "fa_icon": "fas fa-chart-scatter",
-            "description": "Plots of the merged results.",
+            "description": "Plots and tables of the merged results.",
             "properties": {
                 "name": {
                     "type": "string",
@@ -442,6 +442,15 @@
                     "minimum": 2,
                     "description": "UMAP n_neighbors for the import/export niche plots. Unset uses micom's default, min(8, n_points // 2).",
                     "fa_icon": "fas fa-braille"
+                },
+                "micom_mes_cutoff": {
+                    "type": [
+                        "number",
+                        "null"
+                    ],
+                    "minimum": 0,
+                    "description": "Smallest exchange flux (mmol/gDW/h) that counts as production or consumption of a metabolite when the Metabolic Exchange Score is calculated. Unset uses the tolerance of the growth simulation.",
+                    "fa_icon": "fas fa-exchange-alt"
                 }
             }
         }

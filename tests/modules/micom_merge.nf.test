@@ -33,6 +33,9 @@ nextflow_workflow {
                 { assert new File(r.export_niche.toString()).text.contains('<html') },
                 { assert new File(r.production_rates.toString()).size() > 0 },
                 { assert new File(r.consumption_rates.toString()).size() > 0 },
+                // Metabolic Exchange Score: rows of both samples in one table
+                { assert new File(r.mes.toString()).readLines()[0] == 'metabolite,name,sample_id,MES' },
+                { assert new File(r.mes.toString()).readLines().drop(1).collect { line -> line.split(',')[2] }.unique().sort() == ['2614__diet_b', 'ASV_SAMPLE1__diet_a'] },
                 { assert new File(r.growth.toString()).size() > 0 },
                 { assert names(r.plots) == ['export_niche_mqc.png', 'found_fraction_mqc.png', 'growth_rates_mqc.png', 'import_niche_mqc.png'] },
                 { assert r.plots.every { png -> new File(png.toString()).size() > 1000 } },

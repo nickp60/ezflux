@@ -58,6 +58,7 @@ nextflow_pipeline {
                 { assert new File("$outputDir/merged/project1.export_niche.html").text.contains('<html') },
                 { assert new File("$outputDir/merged/project1.production_rates.csv").size() > 0 },
                 { assert new File("$outputDir/merged/project1.consumption_rates.csv").size() > 0 },
+                { assert new File("$outputDir/merged/project1.mes.csv").readLines()[0] == 'metabolite,name,sample_id,MES' },
                 { assert rates.drop(1).collect { it.split(',')[-1] }.unique().size() == 3 },
                 { assert new File("$outputDir/pipeline_info/nf_core_ezflux_software_mqc_versions.yml").text.contains('MICOM_GROW') }
             )

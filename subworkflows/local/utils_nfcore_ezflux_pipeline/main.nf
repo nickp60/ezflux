@@ -209,7 +209,7 @@ workflow PIPELINE_COMPLETION {
 */
 
 //
-// Growth samplesheet rows [ [ id ], growth_zip, build_manifest or [] ] -> one Map per row
+// Growth samplesheet rows [ [ id ], growth_zip, build_manifest or [], models or [], diet or [] ] -> one Map per row
 //
 //
 // --collapse_rare_bugs needs --rare_bugs_threshold > --micom_cutoff: taxa below the cutoff are dropped entirely, taxa between

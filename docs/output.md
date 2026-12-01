@@ -57,12 +57,15 @@ Check `annotation.tsv` to see how much of a sample could be modelled; unmatched 
   - `<name>.growth.zip`: all growth results combined, loadable with `micom.batch.results.load_results`.
   - `<name>.growth_rates.csv`, `<name>.exchanges.csv`: the merged tables. `sample_id` is always `<sample>__<medium>`, also with a single medium.
   - `<name>.production_rates.csv`, `<name>.consumption_rates.csv`: metabolite production and consumption rates per sample.
+  - `<name>.mes.csv`: the Metabolic Exchange Score (MES) of every sample and metabolite (columns `metabolite`, `name`, `sample_id`, `MES`), see below.
   - `<name>.import_niche.html`, `<name>.export_niche.html`: UMAP of taxa by the metabolites they import / export (interactive, micom's `plot_exchanges_per_taxon`).
   - `<name>.growth_rates.html`: growth rate of every taxon in every sample (interactive, micom's `plot_growth`).
   - `<name>.found_fraction.csv`: per sample, the number and the abundance share of taxa found in the model database (from micom's build manifest).
   - `growth_rates_mqc.png`, `import_niche_mqc.png`, `export_niche_mqc.png`, `found_fraction_mqc.png`: static versions of the plots, as shown in the MultiQC report.
 
 </details>
+
+The Metabolic Exchange Score (`MICOM_MES`, micom's `micom.interaction.MES`; Marcelino et al., Nat Commun 2023) measures cross-feeding of one metabolite in one sample: the harmonic mean of the number of taxa that export it and the number that import it, `2·p·c / (p + c)`. It is 0 when the metabolite is only produced or only consumed and high when many taxa both produce and consume it. Only exchange fluxes above `--micom_mes_cutoff` (default: the tolerance of the growth simulation) count, and metabolites without any such flux are not listed. It is calculated for every growth result, also for the zips of earlier runs given with `--growth_input`.
 
 If a dataset is too small for UMAP, the niche plots contain a short message instead of a figure; use `--umap_n_neighbors` to tune the embedding.
 

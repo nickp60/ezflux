@@ -1,11 +1,12 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
 # Typed subworkflow (Nextflow 26.10 syntax)
 name: "merge"
-description: 'Merges all growth results, exports the tables and draws the plots.'
+description: 'Calculates the Metabolic Exchange Score of every growth result, merges all results, exports the tables and draws the plots.'
 keywords:
   - micom
   - plots
 components:
+  - micom/mes
   - micom/merge
 input:
   - growth_zips:

@@ -7,6 +7,7 @@ include { ASV_TOFASTA    } from '../../modules/local/asv/tofasta/main'
 include { BLAST_FORMAT   } from '../../modules/local/blast/format/main'
 include { MICOM_TAXONOMY } from '../../modules/local/micom/taxonomy/main'
 include { MICOM_GROW     } from '../../modules/local/micom/grow/main'
+include { MICOM_MES      } from '../../modules/local/micom/mes/main'
 include { MICOM_MERGE    } from '../../modules/local/micom/merge/main'
 
 workflow TEST_ASV_TOFASTA {
@@ -69,13 +70,25 @@ workflow TEST_MICOM_GROW {
     models: Value<Path> = out.map { r -> r.models }
 }
 
+workflow TEST_MICOM_MES {
+    take:
+    zip: Path
+
+    main:
+    out = MICOM_MES(channel.value(zip))
+
+    emit:
+    mes: Value<Path> = out.map { r -> r.mes }
+}
+
 workflow TEST_MICOM_MERGE {
     take:
     zips: Channel<Path>
     manifests: Channel<Path>
 
     main:
-    out = MICOM_MERGE(zips.collect(), manifests.collect())
+    mes = MICOM_MES(zips).map { r -> r.mes }   // as in the MERGE subworkflow
+    out = MICOM_MERGE(zips.collect(), manifests.collect(), mes.collect())
 
     emit:
     result: Value<Record> = out

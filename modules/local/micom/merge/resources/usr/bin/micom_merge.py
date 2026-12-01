@@ -3,7 +3,8 @@
 
 Reads every zips*/*.zip (GrowthResults: one per sample and medium, or merged results of an earlier run;
 sample_id = <sample>__<medium>) and every manifests*/*.csv (micom build manifests, or the found_fraction.csv
-of an earlier merge; optional) in the working directory. A sample id may appear in one zip only.
+of an earlier merge; optional) in the working directory, and the Metabolic Exchange Score tables of micom_mes.py (mes*/*.csv; optional)
+that go into <prefix>.mes.csv. A sample id may appear in one zip only.
 Each plot is written as micom's interactive HTML and as a static *_mqc.png (picked up by MultiQC).
 """
 import argparse
@@ -106,6 +107,12 @@ def main():
     growth.growth_rates.to_csv(f"{args.prefix}.growth_rates.csv", index=False)
     production_rates(growth).to_csv(f"{args.prefix}.production_rates.csv")
     consumption_rates(growth).to_csv(f"{args.prefix}.consumption_rates.csv")
+
+    # Metabolic Exchange Score: one table per zip from micom_mes.py (header-only tables are skipped)
+    mes = [pd.read_csv(f, dtype={"sample_id": str}) for f in sorted(glob.glob("mes*/*.csv"))]
+    mes = [table for table in mes if not table.empty]
+    mes = pd.concat(mes) if mes else pd.DataFrame(columns=["metabolite", "name", "sample_id", "MES"])
+    mes.to_csv(f"{args.prefix}.mes.csv", index=False)
 
     # micom's default n_neighbors = min(8, n_samples // 2) is rejected by UMAP for < 4 samples
     n_samples = growth.exchanges.sample_id.nunique()
