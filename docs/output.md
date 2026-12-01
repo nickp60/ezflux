@@ -55,9 +55,10 @@ Check `annotation.tsv` to see how much of a sample could be modelled; unmatched 
 
 - `merged/` (files are prefixed with `--name`, default `ezflux`; `--name project1` gives `project1.growth.zip`, ...)
   - `<name>.growth.zip`: all growth results combined, loadable with `micom.batch.results.load_results`.
-  - `<name>.growth_rates.csv`, `<name>.exchanges.csv`: the merged tables. `sample_id` is always `<sample>__<medium>`, also with a single medium.
+  - `<name>.growth_rates.csv`, `<name>.exchanges.csv`: the merged tables. `sample_id` is always `<sample>__<medium>`, also with a single medium (`<sample>__<medium>__<tradeoff>` with several tradeoffs, see below).
   - `<name>.production_rates.csv`, `<name>.consumption_rates.csv`: metabolite production and consumption rates per sample.
   - `<name>.mes.csv`: the Metabolic Exchange Score (MES) of every sample and metabolite (columns `metabolite`, `name`, `sample_id`, `MES`), see below.
+  - `<name>.tradeoff.html`: growth rate of every taxon against the cooperative tradeoff, one panel per sample (interactive, micom's `plot_tradeoff`). Only written when the samples were grown at several tradeoffs (`--micom_tradeoff`).
   - `<name>.import_niche.html`, `<name>.export_niche.html`: UMAP of taxa by the metabolites they import / export (interactive, micom's `plot_exchanges_per_taxon`).
   - `<name>.growth_rates.html`: growth rate of every taxon in every sample (interactive, micom's `plot_growth`).
   - `<name>.found_fraction.csv`: per sample, the number and the abundance share of taxa found in the model database (from micom's build manifest).
@@ -66,6 +67,8 @@ Check `annotation.tsv` to see how much of a sample could be modelled; unmatched 
 </details>
 
 The Metabolic Exchange Score (`MICOM_MES`, micom's `micom.interaction.MES`; Marcelino et al., Nat Commun 2023) measures cross-feeding of one metabolite in one sample: the harmonic mean of the number of taxa that export it and the number that import it, `2·p·c / (p + c)`. It is 0 when the metabolite is only produced or only consumed and high when many taxa both produce and consume it. Only exchange fluxes above `--micom_mes_cutoff` (default: the tolerance of the growth simulation) count, and metabolites without any such flux are not listed. It is calculated for every growth result, also for the zips of earlier runs given with `--growth_input`.
+
+With several tradeoffs in `--micom_tradeoff` (for example `[0.5, 0.75, 1]`), `MICOM_GROW` runs once per sample, diet and tradeoff, and every result is labelled `<sample>__<medium>__<tradeoff>` (`growth/2614__diet_a__0.75.zip`, `sample_id` `2614__diet_a__0.75` in the merged tables). With a single tradeoff the label stays `<sample>__<medium>`. The tradeoff plot drops the suffix, so every panel is one sample and diet. The found-fraction table has one row per label, so the same sample appears once per tradeoff.
 
 If a dataset is too small for UMAP, the niche plots contain a short message instead of a figure; use `--umap_n_neighbors` to tune the embedding.
 

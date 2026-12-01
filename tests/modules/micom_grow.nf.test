@@ -24,6 +24,8 @@ nextflow_workflow {
         input[2] = file("\${projectDir}/tests/data/grow/taxonomy.csv")
         input[3] = file("\${projectDir}/tests/data/grow/medium.qza")
         input[4] = file("\${projectDir}/tests/data/grow/strain_models.qza")
+        input[5] = 'sample_1__diet'
+        input[6] = '0.5'
         """
 
     test("one sample on one diet; results are labelled <sample>__<medium>") {
@@ -38,6 +40,32 @@ nextflow_workflow {
                 { assert rows.every { row -> row.sample_id == 'sample_1__diet' } },
                 { assert rows.every { row -> row.growth_rate.toDouble() > 0 } },
                 { assert new File(workflow.out.build_manifest[0].toString()).readLines()[0].contains('found_abundance_fraction') }
+            )
+        }
+    }
+
+    test("a tradeoff of its own: the label, the files and the growth rates carry it") {
+        when {
+            workflow {
+                """
+                input[0] = 'sample_1'
+                input[1] = 'diet'
+                input[2] = file("\${projectDir}/tests/data/grow/taxonomy.csv")
+                input[3] = file("\${projectDir}/tests/data/grow/medium.qza")
+                input[4] = file("\${projectDir}/tests/data/grow/strain_models.qza")
+                input[5] = 'sample_1__diet__0.75'
+                input[6] = '0.75'
+                """
+            }
+        }
+        then {
+            def rows = growthRates(workflow.out.zip[0])
+            def command = new File(workflow.out.models[0].toString()).parentFile.toPath().resolve('.command.sh').toFile().text
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.out.zip[0].toString().endsWith('sample_1__diet__0.75.zip') },
+                { assert command.contains('--tradeoff 0.75') },
+                { assert rows.every { row -> row.sample_id == 'sample_1__diet__0.75' && row.tradeoff.toDouble() == 0.75 } }
             )
         }
     }

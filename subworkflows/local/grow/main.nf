@@ -1,5 +1,5 @@
 //
-// Phase 2 - growth: simulate every sample on every diet that applies to it
+// Phase 2 - growth: simulate every sample on every diet that applies to it, at every tradeoff
 //
 nextflow.enable.types = true
 
@@ -13,10 +13,17 @@ workflow GROW {
     taxonomy: Channel<Taxonomy>
     diet_rows: Channel<Map>          // [ id, medium, diet ] per sample and diet
     micom_db: Value<Path>
+    tradeoffs: List<String>          // cooperative tradeoffs (--micom_tradeoff): every sample and diet is grown at each of them
 
     main:
     diets = diet_rows.map { row -> record(id: row.id as String, medium: row.medium as String, diet: row.diet as Path) }
-    growth = MICOM_GROW(taxonomy.join(diets, by: 'id'), micom_db)
+    // one growth run per sample, diet and tradeoff; with several tradeoffs the result label gets a __<tradeoff> suffix
+    runs = taxonomy.join(diets, by: 'id').flatMap { r ->
+        tradeoffs.collect { t ->
+            record(id: r.id, medium: r.medium, tradeoff: t, key: "${r.id}__${r.medium}${tradeoffs.size() > 1 ? '__' + t : ''}".toString(), taxonomy: r.taxonomy, diet: r.diet)
+        }
+    }
+    growth = MICOM_GROW(runs, micom_db)
 
     emit:
     growth: Channel<Growth> = growth

@@ -27,6 +27,7 @@ workflow EZFLUX {
     ch_diets       // channel: [ id, medium, diet ] per sample and diet
     ch_growth      // channel: [ sample, growth_zip, build_manifest ] per growth result (--growth_input)
     growth_input   // string: path to the growth results samplesheet (merge only)
+    micom_tradeoff // number or list: cooperative tradeoff(s); every sample is grown at each of them
     micom_db       // string: path to the micom model database
     sylph_db       // string: path to the sylph database (reads only)
     model_metadata // string: path to the model metadata (taxonomy -> model files)
@@ -56,7 +57,7 @@ workflow EZFLUX {
         def ch_blast_db       = blast_db ? channel.value(file(blast_db, checkIfExists: true)) : channel.fromList([])
 
         PREPROCESSING(ch_reads, ch_asv_samples, ch_seqtab, ch_sylph_db, ch_blast_db, ch_model_metadata, ch_micom_db)
-        GROW(PREPROCESSING.out.taxonomy, ch_diets, ch_micom_db)
+        GROW(PREPROCESSING.out.taxonomy, ch_diets, ch_micom_db, (micom_tradeoff instanceof List ? micom_tradeoff : [micom_tradeoff]).collect { t -> t.toString() })
         ch_zips      = GROW.out.growth.map { g -> g.zip }
         ch_manifests = GROW.out.growth.map { g -> g.build_manifest }
     }

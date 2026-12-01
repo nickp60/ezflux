@@ -60,9 +60,11 @@ workflow TEST_MICOM_GROW {
     taxonomy: Path
     diet: Path
     model_db: Path
+    key: String         // label of the result: <id>__<medium>, with __<tradeoff> appended when several tradeoffs are run
+    tradeoff: String
 
     main:
-    out = MICOM_GROW(channel.value(record(id: id, medium: medium, taxonomy: taxonomy, diet: diet)), channel.value(model_db))
+    out = MICOM_GROW(channel.value(record(id: id, medium: medium, tradeoff: tradeoff, key: key, taxonomy: taxonomy, diet: diet)), channel.value(model_db))
 
     emit:
     zip: Value<Path> = out.map { r -> r.zip }

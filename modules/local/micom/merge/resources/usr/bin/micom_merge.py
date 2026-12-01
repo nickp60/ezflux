@@ -4,7 +4,8 @@
 Reads every zips*/*.zip (GrowthResults: one per sample and medium, or merged results of an earlier run;
 sample_id = <sample>__<medium>) and every manifests*/*.csv (micom build manifests, or the found_fraction.csv
 of an earlier merge; optional) in the working directory, and the Metabolic Exchange Score tables of micom_mes.py (mes*/*.csv; optional)
-that go into <prefix>.mes.csv. A sample id may appear in one zip only.
+that go into <prefix>.mes.csv. A sample id may appear in one zip only. When the samples were grown at several tradeoffs
+(sample_id = <sample>__<medium>__<tradeoff>), the growth rates are also drawn against the tradeoff with micom.viz.plot_tradeoff (<prefix>.tradeoff.html).
 Each plot is written as micom's interactive HTML and as a static *_mqc.png (picked up by MultiQC).
 """
 import argparse
@@ -21,7 +22,7 @@ import numpy as np
 import pandas as pd
 from micom.batch.results import load_results, save_results
 from micom.measures import consumption_rates, production_rates
-from micom.viz import plot_exchanges_per_taxon, plot_growth
+from micom.viz import plot_exchanges_per_taxon, plot_growth, plot_tradeoff
 
 MAX_TAXA_SHOWN = 60
 
@@ -113,6 +114,20 @@ def main():
     mes = [table for table in mes if not table.empty]
     mes = pd.concat(mes) if mes else pd.DataFrame(columns=["metabolite", "name", "sample_id", "MES"])
     mes.to_csv(f"{args.prefix}.mes.csv", index=False)
+
+    # tradeoff plot, only when the results were grown at several tradeoffs: one panel per sample, so the __<tradeoff> label suffix is dropped
+    rates = growth.growth_rates
+    if rates.tradeoff.nunique() > 1:
+        parts = rates.sample_id.str.rsplit("__", n=1)
+        suffix = pd.to_numeric(parts.str[1], errors="coerce")
+        sample = parts.str[0].where((suffix - rates.tradeoff).abs() < 1e-9, rates.sample_id)
+        table = rates.assign(sample_id=sample)[["taxon", "sample_id", "abundance", "tradeoff", "growth_rate"]]
+        try:
+            plot_tradeoff(table, filename=f"{args.prefix}.tradeoff.html")
+        except Exception as err:
+            print(f"WARNING: The tradeoff plot could not be drawn ({type(err).__name__}: {err})", file=sys.stderr)
+            with open(f"{args.prefix}.tradeoff.html", "w") as fh:
+                fh.write(f"<html><body><p>The tradeoff plot could not be drawn: {err}</p></body></html>")
 
     # micom's default n_neighbors = min(8, n_samples // 2) is rejected by UMAP for < 4 samples
     n_samples = growth.exchanges.sample_id.nunique()

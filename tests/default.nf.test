@@ -65,6 +65,35 @@ nextflow_pipeline {
         }
     }
 
+    test("-profile test_local - a list of tradeoffs: one growth run per tradeoff, labelled and plotted") {
+
+        when {
+            params {
+                outdir   = "$outputDir"
+                name     = 'project1'
+                input    = null
+                seqtab_input = "$projectDir/assets/test_data/seqtab.csv"
+                media    = absoluteSheet("$projectDir", "$outputDir", 'media.csv')
+                micom_db = "$projectDir/assets/test_data/micom_db.qza"
+                model_metadata = "$projectDir/assets/test_data/model_metadata.tsv"
+                blast_db = "$projectDir/assets/test_data/blast_db"
+                micom_tradeoff = [0.5, 1]
+            }
+        }
+
+        then {
+            def ids = new File("$outputDir/merged/project1.growth_rates.csv").readLines().drop(1).collect { line -> line.split(',')[-1] }.unique().sort()
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.succeeded().count { task -> task.name.contains('MICOM_GROW') } == 6 },   // 3 samples x diets, 2 tradeoffs
+                { assert new File("$outputDir/growth/ASV_SAMPLE1__diet_a__0.5.zip").exists() },
+                { assert new File("$outputDir/growth/ASV_SAMPLE1__diet_a__1.zip").exists() },
+                { assert ids.size() == 6 && ids.every { id -> id.endsWith('__0.5') || id.endsWith('__1') } },
+                { assert new File("$outputDir/merged/project1.tradeoff.html").text.contains('<html') }
+            )
+        }
+    }
+
     test("-stub - reads route: runs of one sample are concatenated, then sylph") {
 
         options "-stub"

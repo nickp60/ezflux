@@ -298,11 +298,15 @@
                     "fa_icon": "fas fa-calculator"
                 },
                 "micom_tradeoff": {
-                    "type": "number",
-                    "default": 0.5,
+                    "type": ["number", "array"],
+                    "default": [0.5],
                     "minimum": 0,
                     "maximum": 1,
-                    "description": "Cooperative trade-off fraction.",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "type": "number", "minimum": 0, "maximum": 1 },
+                    "description": "Cooperative trade-off fraction(s). A list grows every sample once per value.",
+                    "help_text": "Set a list in the params file, e.g. `micom_tradeoff: [0.5, 0.75, 1]`. With more than one value every sample and diet is grown once per tradeoff and the results are labelled `<sample>__<medium>__<tradeoff>` (with a single value the label stays `<sample>__<medium>`). The merged results then also have a tradeoff plot (`<name>.tradeoff.html`).",
                     "fa_icon": "fas fa-balance-scale"
                 },
                 "micom_cutoff": {

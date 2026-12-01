@@ -23,6 +23,7 @@ process MICOM_MERGE {
         production_rates: file("*.production_rates.csv"),
         consumption_rates: file("*.consumption_rates.csv"),
         mes: file("*.mes.csv"),
+        tradeoff_html: files("*.tradeoff.html"),   // empty unless the samples were grown at several tradeoffs
         found_fraction: file("*.found_fraction.csv"),
         import_niche: file("*.import_niche.html"),
         export_niche: file("*.export_niche.html"),
@@ -44,7 +45,7 @@ process MICOM_MERGE {
     def prefix = task.ext.prefix ?: 'ezflux'
     """
     touch ${prefix}.growth.zip ${prefix}.exchanges.csv ${prefix}.growth_rates.csv \\
-        ${prefix}.production_rates.csv ${prefix}.consumption_rates.csv ${prefix}.mes.csv ${prefix}.found_fraction.csv \\
+        ${prefix}.production_rates.csv ${prefix}.consumption_rates.csv ${prefix}.mes.csv ${prefix}.tradeoff.html ${prefix}.found_fraction.csv \\
         ${prefix}.import_niche.html ${prefix}.export_niche.html ${prefix}.growth_rates.html \\
         growth_rates_mqc.png found_fraction_mqc.png import_niche_mqc.png export_niche_mqc.png
     """

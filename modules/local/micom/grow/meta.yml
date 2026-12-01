@@ -15,16 +15,16 @@ tools:
       licence: ["Apache-2.0"]
       identifier: ""
 input:
-  - record(id, medium, taxonomy, diet):
+  - record(id, medium, tradeoff, key, taxonomy, diet):
       type: record
-      description: id and medium name (strings); taxonomy = micom taxonomy CSV of ONE sample; diet = medium, either a q2-micom artifact (.qza) or a CSV/TSV with the columns reaction and flux
+      description: id, medium name and cooperative tradeoff (strings); key = the label of the result, <id>__<medium> (with __<tradeoff> appended when several tradeoffs are run); taxonomy = micom taxonomy CSV of ONE sample; diet = medium, either a q2-micom artifact (.qza) or a CSV/TSV with the columns reaction and flux
   - model_db:
       type: file
       description: micom model database, e.g. AGORA (.qza)
 output:
-  - record(id, medium, zip, build_manifest, models):
+  - record(id, medium, tradeoff, key, zip, build_manifest, models):
       type: record
-      description: zip = GrowthResults (sample_id relabelled <id>__<medium>); build_manifest = found fractions of the community; models = directory <id>__<medium>.models with the built community model (pickle)
+      description: zip = GrowthResults (sample_id relabelled <key>); build_manifest = found fractions of the community; models = directory <key>.models with the built community model (pickle)
 topics:
   versions:
     - - ${task.process}:

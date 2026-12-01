@@ -167,6 +167,14 @@ compute nodes** (for example `module load gurobi`, `GRB_LICENSE_FILE`, or a toke
 restricted license that is limited to about 2000 variables and fails on real models with "Model too large for size-limited
 license". `--micom_solver cplex` and `--micom_solver hybrid` (open source, much slower) are alternatives.
 
+### Cooperative tradeoff (`--micom_tradeoff`)
+
+`--micom_tradeoff` is the cooperative tradeoff fraction of the growth simulation (default `0.5`). It also takes a list in the params file, for example `micom_tradeoff: [0.5, 0.75, 1]`:
+`MICOM_GROW` then runs once for every sample, diet and tradeoff, with the same solver options, and the results are labelled `<sample>__<medium>__<tradeoff>` so that
+the zips and the rows of the merged tables tell the runs apart. With one value the label stays `<sample>__<medium>`. The merge step combines all of them as usual and adds the tradeoff
+plot `<name>.tradeoff.html` (micom's `plot_tradeoff`). Every extra tradeoff is a full growth run (including the model build) per sample, so the cost grows with the length of the list. Earlier results of a
+run with a tradeoff list can be merged with `--growth_input` like any other results.
+
 ### Retries and numerical trouble
 
 `MICOM_GROW` runs one sample on one diet, on one CPU (MICOM solves it with a single-threaded Gurobi). It fails if the sample cannot be solved. It is retried once

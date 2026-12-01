@@ -48,6 +48,7 @@ workflow NFCORE_EZFLUX {
         diets,
         growth,
         params.growth_input,
+        params.micom_tradeoff,
         params.micom_db,
         params.sylph_db,
         params.model_metadata,

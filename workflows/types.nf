@@ -17,10 +17,12 @@ record Taxonomy {
     taxonomy: Path
 }
 
-// the growth results of one sample on one medium
+// the growth results of one sample on one medium at one cooperative tradeoff
 record Growth {
     id: String
     medium: String
+    tradeoff: String
+    key: String
     zip: Path
     build_manifest: Path
     models: Path
