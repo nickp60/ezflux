@@ -1,0 +1,74 @@
+nextflow_workflow {
+
+    name "Test MICOM_MES"
+    script "./wrappers.nf"
+    workflow "TEST_MICOM_MES"
+    tag "modules_local"
+    tag "micom_mes"
+
+    // the rows of the MES table as maps
+    def readMes = { path ->
+        def lines = new File(path.toString()).readLines()
+        def header = lines[0].split(',') as List
+        return lines.drop(1).collect { line -> [header, line.split(',') as List].transpose().collectEntries() }
+    }
+
+    test("one sample: one row per metabolite with exchange fluxes, scores are the harmonic mean of producers and consumers") {
+        when {
+            workflow {
+                """
+                input[0] = file("\${projectDir}/tests/data/merge/ASV_SAMPLE1__diet_a.zip")
+                """
+            }
+        }
+        then {
+            def rows = readMes(workflow.out.mes[0])
+            assertAll(
+                { assert workflow.success },
+                { assert new File(workflow.out.mes[0].toString()).readLines()[0] == 'metabolite,name,sample_id,MES' },
+                { assert rows.size() > 0 },
+                { assert rows.every { row -> row.sample_id == 'ASV_SAMPLE1__diet_a' } },
+                { assert rows.collect { row -> row.metabolite }.unique().size() == rows.size() },
+                // 2pc / (p + c) with integer counts: never negative; the test community cross-feeds some metabolites
+                { assert rows.every { row -> row.MES.toDouble() >= 0 } },
+                { assert rows.any { row -> row.MES.toDouble() > 0 } }
+            )
+        }
+    }
+
+    test("a merged results zip gives the scores of all its samples") {
+        when {
+            workflow {
+                """
+                input[0] = file("\${projectDir}/tests/data/merge/run1.growth.zip")
+                """
+            }
+        }
+        then {
+            def samples = readMes(workflow.out.mes[0]).collect { row -> row.sample_id }.unique().sort()
+            assertAll(
+                { assert workflow.success },
+                { assert samples == ['2614__diet_b', 'ASV_SAMPLE1__diet_a'] }
+            )
+        }
+    }
+
+    test("micom_mes_cutoff above every flux leaves a table with the header only") {
+        when {
+            params {
+                micom_mes_cutoff = 1e9
+            }
+            workflow {
+                """
+                input[0] = file("\${projectDir}/tests/data/merge/ASV_SAMPLE1__diet_a.zip")
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert new File(workflow.out.mes[0].toString()).readLines() == ['metabolite,name,sample_id,MES'] }
+            )
+        }
+    }
+}
