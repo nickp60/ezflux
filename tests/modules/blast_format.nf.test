@@ -30,7 +30,30 @@ nextflow_workflow {
         }
     }
 
-    test("tied best hits split the ASV counts equally; unmapped hits are left out") {
+    test("a tie between species is broken, not split; unmapped hits are left out") {
+        when {
+            workflow {
+                """
+                input[0] = 'ASV_SAMPLE1'
+                input[1] = file("\${projectDir}/tests/data/blast/seqtab.counts.csv")
+                input[2] = file("\${projectDir}/tests/data/blast/seqtab.blast_edge.txt")
+                input[3] = file("\${projectDir}/assets/test_data/model_metadata.tsv")
+                """
+            }
+        }
+        then {
+            def result = species(workflow.out.abundances[0])
+            assertAll(
+                { assert workflow.success },
+                // ASV1 (600) ties E. coli / Salmonella exactly -> species name order: E. coli; ASV2 (100) -> E. coli; ASV3 (300) has no mapped genome
+                { assert result == [ 'Escherichia coli': 1d ] },
+                { assert new File(workflow.out.detailed[0].toString()).readLines().size() == 4 }   // header + one hit per ASV
+            )
+        }
+    }
+
+    test("--blast_ties distribute: tied best hits split the ASV counts equally") {
+        config "./blast_distribute.config"
         when {
             workflow {
                 """
@@ -50,6 +73,34 @@ nextflow_workflow {
                 { assert Math.abs(result['Escherichia coli'] - 400 / 700d) < 1e-6 },
                 { assert Math.abs(result['Salmonella enterica'] - 300 / 700d) < 1e-6 },
                 { assert Math.abs(result.values().sum() - 1d) < 1e-6 }
+            )
+        }
+    }
+
+    test("tie-breaking: identity within 10% of the longest alignment, then length, mismatches and a full species name") {
+        when {
+            workflow {
+                """
+                input[0] = 'TIES'
+                input[1] = file("\${projectDir}/tests/data/blast/ties.counts.csv")
+                input[2] = file("\${projectDir}/tests/data/blast/ties.blast.txt")
+                input[3] = file("\${projectDir}/tests/data/blast/ties.model_metadata.tsv")
+                """
+            }
+        }
+        then {
+            def result = species(workflow.out.abundances[0])
+            def detailed = new File(workflow.out.detailed[0].toString()).readLines().drop(1).collect { line -> line.split('\t') as List }
+            assertAll(
+                { assert workflow.success },
+                // ASV1 -> Blautia obeum (not nov. / sp.), ASV2 -> Salmonella (the 100% hit is too short), ASV3 -> E. coli (100%, within 10%),
+                // ASV4 -> Salmonella (longer), ASV5 -> Salmonella (fewer mismatches), ASV6 -> E. coli (name order)
+                { assert result.keySet() == [ 'Blautia obeum', 'Escherichia coli', 'Salmonella enterica' ] as Set },
+                { assert Math.abs(result['Blautia obeum'] - 1 / 6d) < 1e-6 },
+                { assert Math.abs(result['Escherichia coli'] - 2 / 6d) < 1e-6 },
+                { assert Math.abs(result['Salmonella enterica'] - 3 / 6d) < 1e-6 },
+                { assert Math.abs(result.values().sum() - 1d) < 1e-6 },
+                { assert detailed.size() == 6 }   // one hit per ASV
             )
         }
     }

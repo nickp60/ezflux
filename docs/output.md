@@ -25,7 +25,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
   - `<sample>.tsv`: raw sylph profile of the (concatenated) reads (only for samples with reads).
 - `preprocessing/annotation/`
   - `<sample>.annotated_abundances.csv`: species abundances (`placeholder,sample_id,species,abundance`) from BLAST (only with `--seqtab_input`).
-  - `<sample>.blast_detailed.tsv`: best BLAST hit(s) per ASV of the sample (only with `--seqtab_input`).
+  - `<sample>.blast_detailed.tsv`: the chosen BLAST hit per ASV of the sample (the tied best hits with `--blast_ties distribute`) (only with `--seqtab_input`).
 - `preprocessing/asv/`
   - `seqtab.fasta`, `seqtab.counts.csv`: ASVs extracted from the wide table (ids `ASV1`...) and their long-format counts, all samples (only with `--seqtab_input`).
 - `preprocessing/blast/`

@@ -100,10 +100,11 @@ and rejected with an error.
 
 All ASVs are written to one FASTA (`ASV1`, `ASV2`, ... in column order; zero counts are dropped from the long count table)
 and searched once with `blastn -max_target_seqs 500 -outfmt "6 qseqid staxids saccver stitle qlen length nident pident
-bitscore evalue score"` against the database in `--blast_db` (a directory holding the `makeblastdb` output). Per sample, the
-hit(s) with the highest bitscore are kept for each of its ASVs (`<sample>.blast_detailed.tsv`). The ASV counts are then
-converted to species abundances: each ASV's count goes to the species of its best hits, split equally when several species
-tie, and the species are normalised to relative abundances. Hits whose accession is not in `--model_metadata` are lost; the
+bitscore evalue score mismatch"` against the database in `--blast_db` (a directory holding the `makeblastdb` output). Per sample, `--blast_ties` decides how the hits of an ASV
+become species (`<sample>.blast_detailed.tsv`). With `winner` (the default) one hit is chosen for each ASV, by these rules in this order: the highest percent identity, among the hits whose
+alignment is at most 10% shorter than the longest alignment of the ASV; then the longest alignment; then the fewest mismatches; then a named species
+over one called `sp.`, `nov.`, `bacterium`, or after an accession (`ERR2230099`, ...) and over a hit without a model. Hits that still tie are ordered by
+species name, so each ASV goes to exactly one species. With `distribute` every hit with the highest bitscore is kept and the count of the ASV is split equally between their species. The ASV counts are then summed per species and normalised to relative abundances. Hits whose accession is not in `--model_metadata` are lost; the
 share is printed in the task log.
 
 ### BLAST DB

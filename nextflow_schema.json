@@ -280,8 +280,16 @@
                     "format": "directory-path",
                     "exists": true,
                     "description": "Directory containing a BLAST nucleotide 16S database (makeblastdb output). Required with --seqtab_input.",
-                    "help_text": "Searched with `blastn -max_target_seqs 500`; the best-scoring hit(s) per ASV are kept. Subject accessions must be found in the Genome_file column of --model_metadata.",
+                    "help_text": "Searched with `blastn -max_target_seqs 500`; one hit or the best-scoring hits per ASV are kept, see --blast_ties. Subject accessions must be found in the Genome_file column of --model_metadata.",
                     "fa_icon": "fas fa-database"
+                },
+                "blast_ties": {
+                    "type": "string",
+                    "default": "winner",
+                    "enum": ["winner", "distribute"],
+                    "description": "How an ASV is assigned to species: `winner` (one hit, so one species) or `distribute` (split over all of its best hits).",
+                    "help_text": "`winner` (default) picks ONE hit per ASV: the highest percent identity among the hits whose alignment is at most 10% shorter than the longest one, then the longest alignment, then the fewest mismatches, then a named species over `sp.`, `nov.`, `bacterium` or accession-like names, and finally the species name. `distribute` keeps every hit with the highest bitscore and splits the ASV count equally between their species. Only used with --seqtab_input.",
+                    "fa_icon": "fas fa-code-branch"
                 }
             }
         },

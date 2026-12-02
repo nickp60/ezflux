@@ -17,15 +17,17 @@ process BLAST_FORMAT {
     record(
         id: id,
         abundances: file("${id}.annotated_abundances.csv"),   // placeholder,sample_id,species,abundance
-        detailed: file("${id}.blast_detailed.tsv"),           // best hit(s) per ASV of this sample
+        detailed: file("${id}.blast_detailed.tsv"),           // the chosen best hit per ASV of this sample
     )
 
     topic:
     tuple(task.process, 'R', eval("Rscript -e 'cat(as.character(getRversion()))'")) >> 'versions'
 
     script:
+    // task.ext.args is the tie mode of --blast_ties: winner (one hit per ASV) or distribute (split over the best hits), see conf/modules.config
+    def mode = task.ext.args ?: 'winner'
     """
-    format_blast.R ${counts} ${blast} ${model_metadata} ${id} ${id}
+    format_blast.R ${counts} ${blast} ${model_metadata} ${id} ${id} ${mode}
     """
 
     stub:

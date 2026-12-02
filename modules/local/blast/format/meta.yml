@@ -24,7 +24,7 @@ input:
 output:
   - record(id, abundances, detailed):
       type: record
-      description: abundances = CSV with columns placeholder, sample_id, species, abundance; detailed = best hit(s) per ASV
+      description: abundances = CSV with columns placeholder, sample_id, species, abundance; detailed = the chosen best hit per ASV (the tied best hits, joined by ';', with ext.args distribute)
 topics:
   versions:
     - - ${task.process}:
