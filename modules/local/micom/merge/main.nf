@@ -23,7 +23,7 @@ process MICOM_MERGE {
         production_rates: file("*.production_rates.csv"),
         consumption_rates: file("*.consumption_rates.csv"),
         mes: file("*.mes.csv"),
-        tradeoff_html: files("*.tradeoff.html"),   // empty unless the samples were grown at several tradeoffs
+        tradeoff_html: file("*.tradeoff.html"),
         found_fraction: file("*.found_fraction.csv"),
         import_niche: file("*.import_niche.html"),
         export_niche: file("*.export_niche.html"),

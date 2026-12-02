@@ -58,7 +58,7 @@ Check `annotation.tsv` to see how much of a sample could be modelled; unmatched 
   - `<name>.growth_rates.csv`, `<name>.exchanges.csv`: the merged tables. `sample_id` is always `<sample>__<medium>`, also with a single medium (`<sample>__<medium>__<tradeoff>` with several tradeoffs, see below).
   - `<name>.production_rates.csv`, `<name>.consumption_rates.csv`: metabolite production and consumption rates per sample.
   - `<name>.mes.csv`: the Metabolic Exchange Score (MES) of every sample and metabolite (columns `metabolite`, `name`, `sample_id`, `MES`), see below.
-  - `<name>.tradeoff.html`: growth rate of every taxon against the cooperative tradeoff, one panel per sample (interactive, micom's `plot_tradeoff`). Only written when the samples were grown at several tradeoffs (`--micom_tradeoff`).
+  - `<name>.tradeoff.html`: growth rate of every taxon against the cooperative tradeoff, one panel per sample (interactive, micom's `plot_tradeoff`).
   - `<name>.import_niche.html`, `<name>.export_niche.html`: UMAP of taxa by the metabolites they import / export (interactive, micom's `plot_exchanges_per_taxon`).
   - `<name>.growth_rates.html`: growth rate of every taxon in every sample (interactive, micom's `plot_growth`).
   - `<name>.found_fraction.csv`: per sample, the number and the abundance share of taxa found in the model database (from micom's build manifest).
